@@ -134,7 +134,7 @@ Options:
   --pcore-frac UINT [100]     FMH subsampling factor N for PCORE aamer extraction (keep 1/N aamers). Default: 100. Overridden by GENOPACK_AAMER_FRAC env var or a --markers panel. Lower = denser reference (better recall, more disk/RAM). 1 = keep all.
   --pcore,--no-pcore{false}   Build the dense PCORE small-contig reference inline (default: ON — small-contig contamination needs the dense per-genus union). The union is ~10-50x CORE and is the dominant cost; memory is bounded (spilled to $GENOPACK_SPILL_DIR) but on-disk size is large. Use --no-pcore to disable.
   --sketch-kmer INT           OPH sketch k-mer size (default: 16)
-  --sketch-kmers TEXT         Comma-separated k-mer sizes for multi-k SKCH (default: 16,21,31)
+  --sketch-kmers TEXT         Comma-separated k-mer sizes: several give a multi-k SKCH, one value sets k (default: 16,21,31; pass '' to use --sketch-kmer)
   --sketch-size INT           Number of OPH bins (default: 10000)
   --sketch-syncmer INT        Open syncmer prefilter s (0=disabled, -1=auto: s=k/3; default: auto)
   -v,--verbose                Verbose progress
@@ -162,7 +162,7 @@ Options:
   --taxon-rank TEXT           Taxonomy rank for grouping: g=genus (default), f=family
   --markers TEXT              Path to markers.mrk; marker completeness scoring during the GCOV pass. If omitted, auto-resolved from $GENOPACK_DATA/markers.mrk or the install share dir.
   --contam-panel TEXT         Contamination panel (.csp) for duplication scoring
-  --sketch-kmers TEXT         Comma-separated k-mer sizes for multi-k SKCH (default: unset = single-k SKCH with k=16)
+  --sketch-kmers TEXT         Comma-separated k-mer sizes: several give a multi-k SKCH, one value sets k (default: unset = single-k SKCH with k=16)
   --sketch-size INT           OPH bins (default: 10000)
   --sketch-syncmer INT        Syncmer s (default: auto)
   --pcore                     Also build PCORE. GAMI is not built; run `genopack gami build` afterwards
@@ -486,7 +486,7 @@ Options:
   --skch                      Rewrite all OPH sketches into a single coalesced SKCH section (drops any pre-existing SKCH sections)
   --skch-threads INT          Threads for parallel sketch computation (default: 8)
   --sketch-kmer INT           OPH k-mer size for single-k SKCH section (default: inherit from existing or 16)
-  --sketch-kmers TEXT         Comma-separated k-mer sizes for multi-k v2 SKCH section (e.g. 16,21,31). Takes precedence over --sketch-kmer when more than one value is given.
+  --sketch-kmers TEXT         Comma-separated k-mer sizes: several give a multi-k v2 SKCH section (e.g. 16,21,31), one value sets k. Takes precedence over --sketch-kmer.
   --sketch-size INT           OPH sketch size for new SKCH section (default: inherit from existing or 10000)
   --sketch-syncmer INT        Syncmer s for new SKCH section (0=disabled, -1=auto: max(2, k/3) with k the smallest --sketch-kmers value, else the resolved single k (--sketch-kmer, else inherited from the existing SKCH, else 16); default: auto, s itself is never inherited)
 ```
