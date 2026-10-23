@@ -67,7 +67,7 @@ Options:
 
 Subcommands:
   build                       Build a new archive from a genome TSV (default codec mode auto-selects plain vs delta)
-  enrich                      Add compute sections (GSTX/GCOV/CORE/PCORE/GAMI) to a thin archive produced by `build --thin`. Reads sequences locally from the thin .gpk (no NFS opens). Pass --taxon-group and --markers as for a full build.
+  enrich                      Rebuild a thin archive produced by `build --thin` into a new archive with GSTX/GCOV, reading sequences locally from the thin .gpk (no NFS opens). GSTX, and so GCOV, need --taxon-group and a multi-k --sketch-kmers (e.g. 16,21,31), both off by default. PCORE needs --pcore. Enrich writes no CORE or GAMI; run `genopack gami build` for GAMI.
   extract                     Extract genomes by quality or accession
   slice                       Extract a subsequence by accession and sequence coordinates
   stat                        Show archive statistics
@@ -150,7 +150,7 @@ Options:
 ## `genopack enrich`
 
 ```text
-Add compute sections (GSTX/GCOV/CORE/PCORE/GAMI) to a thin archive produced by `build --thin`. Reads sequences locally from the thin .gpk (no NFS opens). Pass --taxon-group and --markers as for a full build.
+Rebuild a thin archive produced by `build --thin` into a new archive with GSTX/GCOV, reading sequences locally from the thin .gpk (no NFS opens). GSTX, and so GCOV, need --taxon-group and a multi-k --sketch-kmers (e.g. 16,21,31), both off by default. PCORE needs --pcore. Enrich writes no CORE or GAMI; run `genopack gami build` for GAMI.
 Usage: genopack enrich [OPTIONS]
 
 Options:
@@ -160,12 +160,12 @@ Options:
   -t,--threads INT            Worker threads (default: 16)
   --taxon-group               Group genomes by genus for GSTX/GCOV computation (required for GCOV)
   --taxon-rank TEXT           Taxonomy rank for grouping: g=genus (default), f=family
-  --markers TEXT              Marker panel (.mrk) for CORE/PCORE/GAMI sections
+  --markers TEXT              Path to markers.mrk; marker completeness scoring during the GCOV pass. If omitted, auto-resolved from $GENOPACK_DATA/markers.mrk or the install share dir.
   --contam-panel TEXT         Contamination panel (.csp) for duplication scoring
   --sketch-kmers TEXT         Comma-separated k-mer sizes for multi-k SKCH (default: unset = single-k SKCH with k=16)
   --sketch-size INT           OPH bins (default: 10000)
   --sketch-syncmer INT        Syncmer s (default: auto)
-  --pcore                     Also build PCORE/GAMI (use for thin archives built without --markers)
+  --pcore                     Also build PCORE. GAMI is not built; run `genopack gami build` afterwards
   --tmpdir TEXT               Directory for PCORE/SKCH spill files (default: /scratch if present, else /tmp)
 ```
 
@@ -488,7 +488,7 @@ Options:
   --sketch-kmer INT           OPH k-mer size for single-k SKCH section (default: inherit from existing or 16)
   --sketch-kmers TEXT         Comma-separated k-mer sizes for multi-k v2 SKCH section (e.g. 16,21,31). Takes precedence over --sketch-kmer when more than one value is given.
   --sketch-size INT           OPH sketch size for new SKCH section (default: inherit from existing or 10000)
-  --sketch-syncmer INT        Syncmer s for new SKCH section (0=disabled, -1=auto: max(2, k/3) with k the smallest --sketch-kmers value, else --sketch-kmer, else 16, even when k itself is inherited; default: auto, never inherited from an existing SKCH)
+  --sketch-syncmer INT        Syncmer s for new SKCH section (0=disabled, -1=auto: max(2, k/3) with k the smallest --sketch-kmers value, else the resolved single k (--sketch-kmer, else inherited from the existing SKCH, else 16); default: auto, s itself is never inherited)
 ```
 
 ## `genopack subset`
