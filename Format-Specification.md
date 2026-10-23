@@ -1,10 +1,31 @@
-# GPK2 Binary Format Specification
+# GPK Binary Format Specification
+
+> Status as of 2026-10-23: the current format is **GPK3** (`FORMAT_MAJOR` 3, `FORMAT_MINOR` 0, `include/genopack/format.hpp`). The full, maintained specification is the docs page [Binary Format](https://genomewalker.github.io/genopack/format/). The GPK2 text further down is kept for reference only and is **superseded**: its header, descriptor and footer sizes are wrong for current archives.
+
+## GPK3 summary
+
+A `.gpk` is a single file: `FileHeader`, appended sections, a MetaBundle directory, the TOC, and a `TailLocator` at end of file. Multipart sets are directories of `part_*.gpk` files.
+
+| Structure | Size | Notes |
+|---|---|---|
+| `FileHeader` | 256 B | magic `GPK3` (`0x334B5047`); offsets 0..39 match GPK2; adds ABI tag, build-params hash, generation, shard-set UUID, directory back-anchor |
+| `SectionDesc` | 112 B | GPK2's 80 B plus `derivation_hash`, `semantic_schema_hash`, `header_size` |
+| `TocHeader` | 128 B | magic `TOCB` |
+| `TailLocator` | 128 B | magic `GPKT` (`0x544B5047`); holds TOC offset/size and MetaBundle offset/size; adds file UUID and directory hash |
+| `MetaHeader` / `MetaTrailer` | 128 B / 32 B | magic `GMET`; one read returns the whole section directory |
+
+Section types: SHRD, CATL, GIDX, ACCX, CIDX, TAXN, TXDB, SKCH, KMRX, TOMB, TOCB, BPRM, GSTX, GCOV, FCOV, FMHR, CORE, PCOR, GAMI, QCOL, XQAL, CQAL, PROF, QCTG, and legacy QUAL. The docs page describes each one.
+
+---
+
+## Historical: GPK2 layout (superseded)
+
 
 This document describes the on-disk layout of `.gpk` (GenomePack v2) archive files. The format is designed for efficient random access, incremental updates, and parallel I/O on large-scale genome collections.
 
 ---
 
-## Design Principles
+### Design Principles
 
 - **Self-describing**: every section carries its own magic, version, and checksum; no external manifest needed.
 - **Append-friendly**: new sections are appended; the TOC at the tail always reflects the live view.
@@ -13,7 +34,7 @@ This document describes the on-disk layout of `.gpk` (GenomePack v2) archive fil
 
 ---
 
-## File Layout
+### File Layout
 
 A well-formed `.gpk` file is structured as follows:
 
@@ -47,7 +68,7 @@ Sections may appear in any order; the TOC is authoritative. The layout above ref
 
 ---
 
-## TailLocator
+### TailLocator
 
 The last 64 bytes of every `.gpk` file are a `TailLocator`. This mirrors the Parquet footer approach: a reader needs only two seeks (EOF−64 then `toc_offset`) to fully parse the file.
 
@@ -64,7 +85,7 @@ Total: **64 bytes**.
 
 ---
 
-## FileHeader
+### FileHeader
 
 Starts at byte offset 0. Fixed size: **128 bytes**.
 
@@ -86,7 +107,7 @@ The UUID is generated at build time and survives merges (merged archives retain 
 
 ---
 
-## Section Descriptor (SectionDesc)
+### Section Descriptor (SectionDesc)
 
 Every entry in the TOC is a `SectionDesc`. Sections themselves begin with an identical in-band copy of their descriptor (the first 80 bytes of each section equal its TOC entry), allowing consistency cross-checks.
 
@@ -109,13 +130,13 @@ Total: **80 bytes** per descriptor.
 
 ---
 
-## SHRD — Genome Shard Section
+### SHRD — Genome Shard Section
 
 **Type magic**: `SHRD`
 
 Each SHRD section contains a contiguous block of genome FASTA sequences, zstd-compressed as a single stream. Genomes within a shard are sorted by OPH fingerprint, which approximates MinHash similarity ordering and clusters related genomes together for efficient neighbourhood queries.
 
-### ShardHeader
+#### ShardHeader
 
 Located immediately after the SectionDesc (at `file_offset + 80`):
 
@@ -127,7 +148,7 @@ Located immediately after the SectionDesc (at `file_offset + 80`):
 | `max_oph` | `uint64_t` | Maximum OPH fingerprint in shard |
 | `_reserved` | `uint8_t[16]` | Zero-padded |
 
-### Genome Directory
+#### Genome Directory
 
 Immediately after `ShardHeader` is an array of `genome_count` directory entries, sorted by `oph_fingerprint`:
 
@@ -138,7 +159,7 @@ Immediately after `ShardHeader` is an array of `genome_count` directory entries,
 | `offset` | `uint32_t` | Byte offset within decompressed shard payload |
 | `size` | `uint32_t` | Byte size of FASTA data within decompressed payload |
 
-### FASTA Frames
+#### FASTA Frames
 
 The compressed payload (after the directory) contains FASTA records concatenated without padding. Each record is standard multi-line FASTA. The `offset`/`size` fields in the directory index into the decompressed byte stream.
 
@@ -148,13 +169,13 @@ The compressed payload (after the directory) contains FASTA records concatenated
 
 ---
 
-## CATL — Genome Catalog Section
+### CATL — Genome Catalog Section
 
 **Type magic**: `CATL`
 
 Columnar metadata for every genome in the archive. Stored as zstd-compressed row groups of `GenomeMeta` structs. All numeric quality metrics use integer-scaled fixed-point to avoid floating-point portability issues.
 
-### GenomeMeta (per-row record)
+#### GenomeMeta (per-row record)
 
 | Field | Type | Description |
 |---|---|---|
@@ -174,13 +195,13 @@ Row group size is configurable at build time (default: 65536 rows per group). Th
 
 ---
 
-## GIDX — Genome Index Section
+### GIDX — Genome Index Section
 
 **Type magic**: `GIDX`
 
 Provides O(1) lookup of a genome given its `genome_id`. Implemented as a sorted array of fixed-size records enabling binary search.
 
-### GidxRecord
+#### GidxRecord
 
 | Field | Type | Description |
 |---|---|---|
@@ -193,13 +214,13 @@ The array is stored uncompressed to enable direct binary search by `genome_id` w
 
 ---
 
-## ACCX — Accession Index Section
+### ACCX — Accession Index Section
 
 **Type magic**: `ACCX`
 
 Maps accession strings (e.g. `GCA_000001405.29`) to `genome_id` values. Implemented as an FNV-1a open-addressing hash table stored as a flat byte array.
 
-### Layout
+#### Layout
 
 ```
 AccxHeader (32B)
@@ -221,13 +242,13 @@ Hash function: FNV-1a 64-bit over the accession bytes. Load factor is capped at 
 
 ---
 
-## TAXN — Accession Taxonomy Section
+### TAXN — Accession Taxonomy Section
 
 **Type magic**: `TAXN`
 
 Maps accession strings to full GTDB-style lineage strings. Uses the same FNV-1a open-addressing layout as ACCX, with lineage strings stored in a separate pool.
 
-### Layout
+#### Layout
 
 ```
 TaxnHeader (32B)  — identical layout to AccxHeader
@@ -248,13 +269,13 @@ The entire section is zstd-compressed as a single stream.
 
 ---
 
-## TXDB — Taxonomy Tree Section
+### TXDB — Taxonomy Tree Section
 
 **Type magic**: `TXDB`
 
 Full taxonomy tree with named nodes and parent–child relationships. Supports subtree enumeration and rank-based queries.
 
-### TxdbHeader (80 bytes)
+#### TxdbHeader (80 bytes)
 
 | Field | Type | Description |
 |---|---|---|
@@ -267,7 +288,7 @@ Full taxonomy tree with named nodes and parent–child relationships. Supports s
 | `hash_table_size` | `uint64_t` | Size of hash table in bytes |
 | `_reserved` | `uint8_t[24]` | Zero-padded |
 
-### TaxRank Enum
+#### TaxRank Enum
 
 ```c
 enum TaxRank : uint8_t {
@@ -282,7 +303,7 @@ enum TaxRank : uint8_t {
 };
 ```
 
-### TaxNodeRecord (16 bytes)
+#### TaxNodeRecord (16 bytes)
 
 | Field | Type | Description |
 |---|---|---|
@@ -297,13 +318,13 @@ Nodes are stored sorted by `taxid`. The accession→taxid hash table follows the
 
 ---
 
-## KMRX — K-mer Profile Section
+### KMRX — K-mer Profile Section
 
 **Type magic**: `KMRX`
 
 Stores L2-normalised canonical tetranucleotide (k=4) frequency profiles for all genomes. Used by the `similar` command for cosine-similarity search. Profiles are intentionally stored **uncompressed** because float32 arrays compress poorly with general-purpose codecs and the access pattern is random.
 
-### KmrxHeader (32 bytes)
+#### KmrxHeader (32 bytes)
 
 | Field | Type | Description |
 |---|---|---|
@@ -313,7 +334,7 @@ Stores L2-normalised canonical tetranucleotide (k=4) frequency profiles for all 
 | `k` | `uint8_t` | k-mer length (always 4) |
 | `_reserved` | `uint8_t[7]` | Zero-padded |
 
-### Data Layout
+#### Data Layout
 
 Immediately after `KmrxHeader`:
 
@@ -328,13 +349,13 @@ The 136-dimensional feature space covers all canonical 4-mers (256 4-mers collap
 
 ---
 
-## TOCB — Table of Contents Section
+### TOCB — Table of Contents Section
 
 **Type magic**: `TOCB`
 
 The authoritative index of all live sections in the file. Always the last full section before `TailLocator`. On incremental update, a new TOCB is appended and `TailLocator.toc_offset` is updated (the previous TOCB remains in the file but is superseded).
 
-### TocHeader
+#### TocHeader
 
 | Field | Type | Description |
 |---|---|---|
@@ -353,7 +374,7 @@ Immediately following `TocHeader`: an array of `live_count` `SectionDesc` entrie
 
 ---
 
-## TOMB — Tombstone Section
+### TOMB — Tombstone Section
 
 **Type magic**: `TOMB`
 
@@ -363,7 +384,7 @@ The bitset is zstd-compressed. Capacity is rounded up to the next multiple of 64
 
 ---
 
-## Checksums and Integrity
+### Checksums and Integrity
 
 - Each `SectionDesc.checksum[16]` is an XXH3-128 hash of the **uncompressed** section payload, computed before compression.
 - `TailLocator.checksum` is a CRC32 of the first 28 bytes of the TailLocator struct.
@@ -371,7 +392,7 @@ The bitset is zstd-compressed. Capacity is rounded up to the next multiple of 64
 
 ---
 
-## Versioning
+### Versioning
 
 `version_major` in `FileHeader` is incremented on breaking changes. Readers must reject files where `version_major` exceeds their supported maximum. `version_minor` additions are backward-compatible; older readers silently ignore unknown section types.
 
