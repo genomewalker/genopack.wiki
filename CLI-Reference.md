@@ -1,6 +1,6 @@
 # CLI Reference
 
-> Status as of 2026-10-23: generated verbatim from `genopack <command> --help` (installed binary sha256 2ac05b64, built from genopack ad3be6f; main 43238fc differs only in README.md); the `dedup` entries come from genopack 07f5f48, the sequence-hash dedup fix, which that binary predates). Explanations, code-resolved defaults and examples are in the [docs CLI reference](https://genomewalker.github.io/genopack/cli/).
+> Status as of 2026-10-23: generated verbatim from `genopack <command> --help` of a build of genopack main that includes the dedup fix (07f5f48) and the 2026-10-23 help-text fixes; older binaries such as 2ac05b64 print the previous text. Explanations, code-resolved defaults and examples are in the [docs CLI reference](https://genomewalker.github.io/genopack/cli/).
 
 ## Commands
 
@@ -81,7 +81,7 @@ Subcommands:
   taxdump                     Export taxonomy as NCBI taxdump or high-performance columnar binary
   reindex                     Append or rebuild GIDX/TXDB/CIDX/SKCH sections on an existing archive
   subset                      Subset an archive to a set of accessions by COPYING the kept genomes' sections (sequences, sketches, QUAL, taxonomy, KMRX) directly -- no source FASTA, no re-sketching, original QUAL preserved. For a multipart directory, subsets each part_*.gpk. Genome IDs are preserved (sparse); corpus-derived sections (GSTX/CIDX/HNSW) are dropped.
-  repack                      Re-shard an archive by taxonomy (genus by default) for fast per-taxon access on NFS. One sequential pass through the source archive; genome IDs are preserved.
+  repack                      Re-shard an archive by taxonomy (genus by default) for fast per-taxon access on NFS. Scans shard directories first, then decompresses the source in one sequential pass; genome IDs are preserved.
   coordinator                 Start an NFS manifest coordinator. Workers connect via 'genopack build --coordinator'. Creates the output .gpk file, allocates write offsets for workers, writes unified TOC.
   verify                      Verify XXH128 checksums of all shards and TOC. Exits 0 if all pass.
   check                       Compute per-genome quality scores (completeness, contamination) and write QUAL section.
@@ -143,7 +143,7 @@ Options:
   --contam-panel TEXT         Path to contamination .csp panel; build-time intra-genome duplication scoring. If omitted, auto-resolved from $GENOPACK_DATA/contamination.csp or the install share dir; absent → axis skipped.
   --from-gpk TEXT             Rebuild from an existing .gpk: stream decoded sequence from its shards (sequential reads) instead of opening per-genome FASTA files on NFS. -i not required.
   --tmpdir TEXT               Directory for PCORE/SKCH spill files (default: /scratch if present, else /tmp). Use a fast local NVMe path to avoid filling /tmp.
-  --thin                      Ingest-only preset: write sequences, sketches, TAXN/GIDX/CIDX only. Skip all compute sections (GSTX/GCOV/CORE/PCORE/GAMI). Produces a thin archive for later enrichment with `genopack enrich`. Do NOT pass --taxon-group in thin mode — shards flush by size, not genus.
+  --thin                      Ingest-only preset: skip GSTX and GCOV, deferred to `genopack enrich`; PCORE and GAMI still follow --pcore. --taxon-group stays on by default; pass --no-taxon-group so shards flush by size, not genus.
   --coordinator TEXT          NFS manifest coordinator: manifest_dir:/path/to/output.gpk. Build to a temp file then transfer sections via NFS manifest protocol. The legacy 'nfs:' prefix is accepted and stripped for backward compatibility.
 ```
 
@@ -162,7 +162,7 @@ Options:
   --taxon-rank TEXT           Taxonomy rank for grouping: g=genus (default), f=family
   --markers TEXT              Marker panel (.mrk) for CORE/PCORE/GAMI sections
   --contam-panel TEXT         Contamination panel (.csp) for duplication scoring
-  --sketch-kmers TEXT         Comma-separated k-mer sizes for multi-k SKCH (default: 16,21,31)
+  --sketch-kmers TEXT         Comma-separated k-mer sizes for multi-k SKCH (default: unset = single-k SKCH with k=16)
   --sketch-size INT           OPH bins (default: 10000)
   --sketch-syncmer INT        Syncmer s (default: auto)
   --pcore                     Also build PCORE/GAMI (use for thin archives built without --markers)
@@ -488,7 +488,7 @@ Options:
   --sketch-kmer INT           OPH k-mer size for single-k SKCH section (default: inherit from existing or 16)
   --sketch-kmers TEXT         Comma-separated k-mer sizes for multi-k v2 SKCH section (e.g. 16,21,31). Takes precedence over --sketch-kmer when more than one value is given.
   --sketch-size INT           OPH sketch size for new SKCH section (default: inherit from existing or 10000)
-  --sketch-syncmer INT        Syncmer s for new SKCH section (0=disabled, default: inherit or 0)
+  --sketch-syncmer INT        Syncmer s for new SKCH section (0=disabled, -1=auto: max(2, k/3) with k the smallest --sketch-kmers value, else --sketch-kmer, else 16, even when k itself is inherited; default: auto, never inherited from an existing SKCH)
 ```
 
 ## `genopack subset`
@@ -511,7 +511,7 @@ Options:
 ## `genopack repack`
 
 ```text
-Re-shard an archive by taxonomy (genus by default) for fast per-taxon access on NFS. One sequential pass through the source archive; genome IDs are preserved.
+Re-shard an archive by taxonomy (genus by default) for fast per-taxon access on NFS. Scans shard directories first, then decompresses the source in one sequential pass; genome IDs are preserved.
 Usage: genopack repack [OPTIONS] input output
 
 Positionals:
