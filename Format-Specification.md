@@ -1,6 +1,6 @@
 # GPK Binary Format Specification
 
-> Status as of 2026-10-23: the current format is **GPK3** (`FORMAT_MAJOR` 3, `FORMAT_MINOR` 0, `include/genopack/format.hpp`). The full, maintained specification is the docs page [Binary Format](https://genomewalker.github.io/genopack/format/). The GPK2 text further down is kept for reference only and is **superseded**: its header, descriptor and footer sizes are wrong for current archives.
+> The current format is **GPK3** (`FORMAT_MAJOR` 3, `FORMAT_MINOR` 0, `include/genopack/format.hpp`). The full, maintained specification is the docs page [Binary Format](https://genomewalker.github.io/genopack/format/). The GPK2 text further down is kept for reference only and is **superseded**: its header, descriptor and footer sizes are wrong for current archives.
 
 ## GPK3 summary
 

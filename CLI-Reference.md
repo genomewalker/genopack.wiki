@@ -1,6 +1,6 @@
 # CLI Reference
 
-> Status as of 2026-10-23: generated verbatim from `genopack <command> --help` of a build of genopack main that includes the dedup fix (07f5f48) and the 2026-10-23 help-text fixes; older binaries such as 2ac05b64 print the previous text. Explanations, code-resolved defaults and examples are in the [docs CLI reference](https://genomewalker.github.io/genopack/cli/).
+> Generated verbatim from `genopack <command> --help`. Explanations, code-resolved defaults and examples are in the [docs CLI reference](https://genomewalker.github.io/genopack/cli/).
 
 ## Commands
 

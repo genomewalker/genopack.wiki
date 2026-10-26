@@ -1,6 +1,6 @@
 # Geodesic Integration
 
-> Status as of 2026-10-23: rewritten against geodesic bb95d09 and genopack 43238fc. The earlier version described a legacy per-file mode, a path constructor for `ArchiveReader`, `build_index_from_gpk`, `find_package(genopack)` and `GEODESIC_WITH_GENOPACK`; none of these exist in current code. geodesic's own documentation is authoritative for its internals.
+> geodesic's own documentation is authoritative for its internals.
 
 This page describes how [geodesic](https://github.com/genomewalker/geodesic), the dereplication and diversity-estimation pipeline, uses genopack `.gpk` archives as its genome sequence, sketch and taxonomy source.
 

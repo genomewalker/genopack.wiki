@@ -1,6 +1,6 @@
 # Distributed Build
 
-> Status as of 2026-10-23: rewritten for the current CLI. The SSH/rsync helper script this page used to describe (`.scripts/gpk-build-distributed.sh`) is not in the repository, and `genopack merge` has no `-t` option. The maintained version of this workflow is in [Getting Started → Distributed build](https://genomewalker.github.io/genopack/getting-started/#distributed-build).
+> The maintained version of this workflow is in [Getting Started → Distributed build](https://genomewalker.github.io/genopack/getting-started/#distributed-build).
 
 ---
 

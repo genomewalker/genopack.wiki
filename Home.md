@@ -1,6 +1,6 @@
 # genopack Wiki
 
-> Status as of 2026-10-23: the maintained documentation is the docs site, <https://genomewalker.github.io/genopack/>, built from `docs/` in the repository. These wiki pages are short companions that point there.
+> The maintained documentation is the docs site, <https://genomewalker.github.io/genopack/>, built from `docs/` in the repository. These wiki pages are short companions that point there.
 
 Welcome to the **genopack** documentation.
 
