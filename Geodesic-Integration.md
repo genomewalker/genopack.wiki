@@ -12,6 +12,12 @@ Without genopack, a GTDB-scale run opens one FASTA file per genome, and NFS meta
 
 ---
 
+## Exact source aliases
+
+Genopack can record that two accessions have identical contig sequences. The archive keeps both accessions. Geodesic reads the canonical map before clustering and counts the canonical genome once. Pass the whole pack directory when a canonical accession is in a different part.
+
+In a dereplication run, `<prefix>_source_aliases.tsv` links each requested alias to its canonical accession. In a scatter run, the corresponding file is `source_aliases.tsv` in the scatter directory. Use the canonical accession to look up the cluster assignment. [Geodesic output tables](https://github.com/genomewalker/geodesic/wiki/Derep-Output)
+
 ## Invoking geodesic with a pack
 
 `--pack` is required for `geodesic derep`, `update`, `scatter`, `ani`, `validate-ani` and `check`; there is no per-file fallback.

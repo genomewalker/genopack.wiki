@@ -392,6 +392,12 @@ The bitset is zstd-compressed. Capacity is rounded up to the next multiple of 64
 
 ---
 
+### SSIG and SCAL — source sequence identity
+
+`SSIG` records a genome's SHA-256 signature over its contig sequences. Headers, wrapping, and contig order do not affect the signature. Repeated contigs retain their multiplicity, and strand orientation is significant.
+
+`SCAL` records the canonical accession and part for each source genome. A map can point into another part of the archive set. See the [format specification](https://genomewalker.github.io/genopack/format/) for the layout and the [CLI reference](https://genomewalker.github.io/genopack/cli/) for the export, import, and readback commands.
+
 ### Versioning
 
 `version_major` in `FileHeader` is incremented on breaking changes. Readers must reject files where `version_major` exceeds their supported maximum. `version_minor` additions are backward-compatible; older readers silently ignore unknown section types.
