@@ -7,6 +7,9 @@
 - [`genopack build`](#genopack-build)
 - [`genopack enrich`](#genopack-enrich)
 - [`genopack extract`](#genopack-extract)
+- [`genopack source-signatures`](#genopack-source-signatures)
+- [`genopack add-source-signatures`](#genopack-add-source-signatures)
+- [`genopack source-canonicals`](#genopack-source-canonicals)
 - [`genopack slice`](#genopack-slice)
 - [`genopack stat`](#genopack-stat)
 - [`genopack neighbors`](#genopack-neighbors)
@@ -66,6 +69,9 @@ Options:
   -h,--help                   Print this help message and exit
 
 Subcommands:
+  source-signatures           Export live source contig multiset signatures as TSV
+  source-canonicals           Export live source-to-global canonical mappings as TSV
+  add-source-signatures       Attach verified live-source signatures and global canonical mappings to a staged GPK
   build                       Build a new archive from a genome TSV (default codec mode auto-selects plain vs delta)
   enrich                      Rebuild a thin archive produced by `build --thin` into a new archive with GSTX/GCOV, reading sequences locally from the thin .gpk (no NFS opens). GSTX, and so GCOV, need --taxon-group and a multi-k --sketch-kmers (e.g. 16,21,31), both off by default. PCORE needs --pcore. Enrich writes no CORE or GAMI; run `genopack gami build` for GAMI.
   extract                     Extract genomes by quality or accession
@@ -75,7 +81,7 @@ Subcommands:
   inspect                     Report sketch layout and preload memory cost for a .gpk archive or directory of parts
   merge                       Merge multiple .gpk archives into one
   add                         Append genomes to an existing archive. Updates CATL/ACCX/GIDX/TAXN/TXDB/CIDX/KMRX immediately.
-  dedup                       Tombstone genomes whose sequence equals another's: candidates share sketch fingerprint and length, removal needs equal sequence hashes; the highest-completeness copy is kept
+  dedup                       Tombstone genomes whose sequence equals another's, within and across parts: candidates share sketch fingerprint and length, removal needs equal contig sets; the kept copy is chosen by accession prefix (--prefer, then any other name, then --demote), then the smallest accession
   rm                          Tombstone (delete) genomes by accession
   taxonomy                    Taxonomy utilities: lookup from archive, normalize TSV, partition for distributed build
   taxdump                     Export taxonomy as NCBI taxdump or high-performance columnar binary
@@ -189,7 +195,57 @@ Options:
   --concat-contigs            Emit one record per genome: contigs joined by N-runs, header = accession
   --nmask                     With --concat-contigs and -o: also write <out>.nmask (per-ref effective len + N-intervals for kaiku)
   --concat-ns INT             N-run length between contigs (default 300; must exceed the longest read)
+  -t,--threads INT            Threads for shard reads, decompression and file writes (default 8; NFS output scales to ~32)
+  --unordered                 With -o: write genomes as they are decoded instead of in accession-list order (FASTA payload is not buffered; the default holds every genome until the end)
+  --not-found TEXT            Write accessions that were not extracted, with the reason, as TSV
   --manifest TEXT             Write per-genome property TSV (bp, n_contigs, gc, completeness, contamination, oph_fingerprint, taxonomy) for the accession set, or the full catalog when no accessions are given. Metadata-only (no sequence decompression): use WITHOUT -o for a fast catalog scan to drive bp-balanced / similarity-aware partitioning; use WITH -o to emit it in the same pass as the FASTA.
+```
+
+## `genopack source-signatures`
+
+```text
+Export live source contig multiset signatures as TSV
+Usage: genopack source-signatures [OPTIONS] archive
+
+Positionals:
+  archive TEXT REQUIRED
+
+Options:
+  -h,--help                   Print this help message and exit
+  -o,--output TEXT            Output TSV (default stdout)
+```
+
+## `genopack add-source-signatures`
+
+```text
+Attach verified live-source signatures and global canonical mappings to a staged GPK
+Usage: genopack add-source-signatures [OPTIONS] archive
+
+Positionals:
+  archive TEXT REQUIRED
+
+Options:
+  -h,--help                   Print this help message and exit
+  --input TEXT REQUIRED       Source signature TSV
+  --canonical-map TEXT REQUIRED
+                              Global canonical TSV for this part
+  --part UINT REQUIRED        Source part ordinal
+  --expect-directory-sha256 TEXT REQUIRED
+                              SHA256 of source active TOC plus tail
+```
+
+## `genopack source-canonicals`
+
+```text
+Export live source-to-global canonical mappings as TSV
+Usage: genopack source-canonicals [OPTIONS] archive
+
+Positionals:
+  archive TEXT REQUIRED
+
+Options:
+  -h,--help                   Print this help message and exit
+  -o,--output TEXT            Output TSV (default stdout)
 ```
 
 ## `genopack slice`
@@ -287,17 +343,21 @@ Options:
 ## `genopack dedup`
 
 ```text
-Tombstone genomes whose sequence equals another's: candidates share sketch fingerprint and length, removal needs equal sequence hashes; the highest-completeness copy is kept
+Tombstone genomes whose sequence equals another's, within and across parts: candidates share sketch fingerprint and length, removal needs equal contig sets; the kept copy is chosen by accession prefix (--prefer, then any other name, then --demote), then the smallest accession
 Usage: genopack dedup [OPTIONS] archive
 
 Positionals:
-  archive TEXT REQUIRED       Path to .gpk archive
+  archive TEXT REQUIRED       Path to .gpk archive or a directory of part_*.gpk
 
 Options:
   -h,--help                   Print this help message and exit
   --dry-run                   Write the groups TSV without tombstoning
-  --groups TEXT [dedup_groups.tsv] 
-                              Group-to-accession TSV: every candidate genome with its sequence hash and action (keep/remove/distinct)
+  --groups TEXT [dedup_groups.tsv]
+                              Group-to-accession TSV: every candidate genome with its part, sequence hash and action (keep/remove/distinct)
+  -t,--threads INT [1]        Parts hashed in parallel
+  --prefer TEXT [[GCF_,GCA_]]  ...
+                              Accession prefixes kept first, in this order
+  --demote TEXT ...           Accession prefixes kept only when no other copy exists, in this order
 ```
 
 ## `genopack rm`
