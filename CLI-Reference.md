@@ -7,6 +7,7 @@
 - [`genopack build`](#genopack-build)
 - [`genopack enrich`](#genopack-enrich)
 - [`genopack extract`](#genopack-extract)
+- [`genopack source-directory-sha256`](#genopack-source-directory-sha256)
 - [`genopack source-signatures`](#genopack-source-signatures)
 - [`genopack add-source-signatures`](#genopack-add-source-signatures)
 - [`genopack source-canonicals`](#genopack-source-canonicals)
@@ -69,6 +70,7 @@ Options:
   -h,--help                   Print this help message and exit
 
 Subcommands:
+  source-directory-sha256     Print the SHA-256 of the current archive directory and tail
   source-signatures           Export live source contig multiset signatures as TSV
   source-canonicals           Export live source-to-global canonical mappings as TSV
   add-source-signatures       Attach verified live-source signatures and global canonical mappings to a staged GPK
@@ -199,6 +201,19 @@ Options:
   --unordered                 With -o: write genomes as they are decoded instead of in accession-list order (FASTA payload is not buffered; the default holds every genome until the end)
   --not-found TEXT            Write accessions that were not extracted, with the reason, as TSV
   --manifest TEXT             Write per-genome property TSV (bp, n_contigs, gc, completeness, contamination, oph_fingerprint, taxonomy) for the accession set, or the full catalog when no accessions are given. Metadata-only (no sequence decompression): use WITHOUT -o for a fast catalog scan to drive bp-balanced / similarity-aware partitioning; use WITH -o to emit it in the same pass as the FASTA.
+```
+
+## `genopack source-directory-sha256`
+
+```text
+Print the SHA-256 of the current archive directory and tail
+Usage: genopack source-directory-sha256 [OPTIONS] archive
+
+Positionals:
+  archive TEXT REQUIRED
+
+Options:
+  -h,--help                   Print this help message and exit
 ```
 
 ## `genopack source-signatures`
